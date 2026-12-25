@@ -1,0 +1,21 @@
+# The file for every phone is over the 100 MB that git takes here, so it comes in pieces. This puts them together again as the newest release.
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd all && cat piece-* > Balkona.apk && sha256sum -c sum
+          tag="v$(cat version)"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" Balkona.apk --target "$GITHUB_SHA" --latest --title "بلكونة $(cat version)" --notes "ملف واحد لكل موبايلات الأندرويد. لو بلكونة عندك من قبل كده، امسحها الأول وبعدين نزّل النسخة دي. حسابك زي ما هو، ادخل برقمك. دوس على Balkona.apk تحت."
+          gh release list --json tagName --jq '.[].tagName' | grep -vx "$tag" | while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
